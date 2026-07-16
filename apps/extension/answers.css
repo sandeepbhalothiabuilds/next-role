@@ -1,0 +1,5 @@
+.answer-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; margin-top: 9px; }
+.answer-row input, .answer-row select { min-width: 0; border: 1px solid #d9d5cc; border-radius: 7px; padding: 7px; font: 9px Inter, system-ui, sans-serif; background: #fff; }
+.answer-row button { border: 0; border-radius: 7px; background: #6753c5; color: #fff; padding: 7px 8px; font-size: 8px; font-weight: 750; cursor: pointer; }
+.answer-row button:disabled { opacity: .55; }
+.manual-note { color: #8b5d26 !important; margin-top: 7px !important; }

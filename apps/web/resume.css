@@ -1,0 +1,23 @@
+.resume-uploader {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 18px;
+  align-items: center;
+  background: linear-gradient(120deg, #242044, #51459a);
+  color: #fff;
+  border-radius: 17px;
+  padding: 22px;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow);
+}
+.resume-uploader .upload-icon { width: 47px; height: 47px; border-radius: 13px; background: rgba(255,255,255,.13); display: grid; place-items: center; font-size: 24px; }
+.resume-uploader h3 { font: 500 20px Georgia; margin: 0; }
+.resume-uploader p:not(.eyebrow) { color: #d8d3ec; font-size: 11px; line-height: 1.5; margin: 6px 0; }
+.upload-button { display: block; white-space: nowrap; }
+.document-list { display: flex; gap: 7px; flex-wrap: wrap; }
+.document-pill { font-size: 9px; padding: 5px 8px; border-radius: 99px; background: rgba(255,255,255,.13); color: #e7e3f4; }
+.document-pill b { color: #aef0d3; }
+.profile-gaps { margin-top: 9px; padding: 9px; border-radius: 8px; background: rgba(255,255,255,.1); color: #fff; font-size: 10px; line-height: 1.5; }
+.profile-gaps strong { display: block; margin-bottom: 4px; }
+.profile-gaps ul { margin: 0; padding-left: 17px; }
+@media (max-width: 700px) { .resume-uploader { grid-template-columns: 1fr; } .resume-uploader .upload-icon { display: none; } .upload-button { text-align: center; } }

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Workday custom-select regression fixture</title>
+</head>
+<body>
+  <!--
+    This fixture models the important Workday behavior, not its styling:
+    choices live in body-level portals, the selected-value node participates in
+    aria-labelledby, and the framework replaces the trigger after a choice.
+  -->
+  <script id="workday-fixture-data" type="application/json">
+  {
+    "stalePortalOptions": ["Female", "I IDENTIFY AS ONE OR MORE OF THE CLASSIFICATIONS OF PROTECTED VETERANS LISTED ABOVE"],
+    "fields": [
+      {
+        "id": "personalInfoUS--gender",
+        "question": "Please select your gender.",
+        "answer": "Male",
+        "options": ["Select One", "Choose not to Disclose", "Female", "Male"]
+      },
+      {
+        "id": "personalInfoUS--ethnicity",
+        "question": "Please select ethnicity which most accurately describes how you identify yourself.",
+        "answer": "Asian",
+        "expectedReadback": "Asian (Not Hispanic or Latino) (United States of America)",
+        "options": [
+          "Select One",
+          "American Indian or Alaska Native (Not Hispanic or Latino) (United States of America)",
+          "Asian (Not Hispanic or Latino) (United States of America)",
+          "Black or African American (Not Hispanic or Latino) (United States of America)"
+        ]
+      },
+      {
+        "id": "personalInfoUS--veteranStatus",
+        "question": "Please select veteran status which most accurately describes how you identify yourself.",
+        "answer": "I am not a veteran",
+        "expectedReadback": "I AM NOT A VETERAN",
+        "options": [
+          "Select One",
+          "I IDENTIFY AS ONE OR MORE OF THE CLASSIFICATIONS OF PROTECTED VETERANS LISTED ABOVE",
+          "I IDENTIFY AS A VETERAN, JUST NOT A PROTECTED VETERAN",
+          "I AM NOT A VETERAN"
+        ]
+      }
+    ]
+  }
+  </script>
+</body>
+</html>

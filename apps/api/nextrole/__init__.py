@@ -1,0 +1,1 @@
+"""NextRole Pilot FastAPI service."""

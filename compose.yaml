@@ -1,0 +1,14 @@
+services:
+  nextrole:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      NEXTROLE_ENV: local-container
+      NEXTROLE_FAKE_AUTH: "true"
+      NEXTROLE_ALLOWED_ORIGINS: http://127.0.0.1:8000,http://localhost:8000
+    volumes:
+      - nextrole-data:/data
+    restart: unless-stopped
+volumes:
+  nextrole-data:

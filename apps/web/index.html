@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NextRole Pilot</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/resume.css">
+  <link rel="stylesheet" href="/assets/profile.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="#overview" aria-label="NextRole Pilot home">
+        <span class="brand-mark">N</span><span><strong>NextRole</strong><small>PILOT</small></span>
+      </a>
+      <nav aria-label="Main navigation">
+        <button class="nav active" data-view="overview"><span>⌂</span> Overview</button>
+        <button class="nav" data-view="profile"><span>◎</span> Candidate truth</button>
+        <button class="nav" data-view="jobs"><span>◇</span> Job matches</button>
+        <button class="nav" data-view="queue"><span>≡</span> Application queue</button>
+        <button class="nav" data-view="audit"><span>↻</span> Activity & audit</button>
+      </nav>
+      <div class="safety-card"><span class="pulse"></span><div><strong>Copilot mode</strong><small>Final submit stays with you</small></div></div>
+      <div class="user"><div class="avatar">JR</div><div><strong id="user-name">Jordan Rivera</strong><small>Local private workspace</small></div></div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div><p class="eyebrow">YOUR APPLICATION COMMAND CENTER</p><h1 id="page-title">Good morning, Jordan.</h1></div>
+        <div class="top-actions"><span class="health" id="health">Checking service…</span><button class="icon-btn" id="refresh" title="Refresh">↻</button></div>
+      </header>
+
+      <section id="overview" class="view active">
+        <div class="hero">
+          <div><span class="tag">NEXT BEST ACTION</span><h2>Your career story is ready to work.</h2><p>Review matches, authorize the applications you want, and let the browser copilot handle repetitive fields using only your approved evidence.</p><button class="primary" data-go="jobs">Explore matched roles <span>→</span></button></div>
+          <div class="hero-orbit"><div class="score-ring"><span id="profile-score">—</span><small>approved facts</small></div><i class="dot d1"></i><i class="dot d2"></i><i class="dot d3"></i></div>
+        </div>
+        <div class="stats">
+          <article><span class="stat-icon lavender">◇</span><div><small>Strong matches</small><strong id="match-count">—</strong><em>65+ fit score</em></div></article>
+          <article><span class="stat-icon mint">≡</span><div><small>In your queue</small><strong id="queue-count">—</strong><em>candidate authorized</em></div></article>
+          <article><span class="stat-icon peach">✓</span><div><small>Safety posture</small><strong>Protected</strong><em>submit lock active</em></div></article>
+        </div>
+        <div class="grid-2">
+          <article class="panel"><div class="panel-head"><div><p class="eyebrow">TOP OPPORTUNITIES</p><h3>Roles worth your attention</h3></div><button class="text-btn" data-go="jobs">View all →</button></div><div id="top-jobs" class="job-list loading">Loading matches…</div></article>
+          <article class="panel confidence"><p class="eyebrow">TRUTH LAYER</p><h3>Evidence, not guesswork</h3><p>Every suggested answer traces back to a fact you approved. Missing or sensitive answers stop for your decision.</p><div class="rule"><span>✓</span><div><strong>Approved facts only</strong><small>No fabricated qualifications</small></div></div><div class="rule"><span>✓</span><div><strong>Visible browser execution</strong><small>Read-back after every field</small></div></div><div class="rule"><span>✓</span><div><strong>You control submission</strong><small>CAPTCHA and legal gates pause</small></div></div></article>
+        </div>
+      </section>
+
+      <section id="profile" class="view">
+        <div class="section-head"><div><p class="eyebrow">CANDIDATE PROFILE</p><h2>Your career profile</h2><p>Edit any value directly. NextRole uses only the latest version when filling applications.</p></div><div><button class="secondary" id="approve-all">Use latest resume profile</button> <button class="primary" id="add-fact">+ Add profile item</button></div></div>
+        <div class="resume-uploader">
+          <div class="upload-icon">⇧</div>
+          <div><p class="eyebrow">AI RESUME INGESTION</p><h3>Build your candidate profile from a resume</h3><p>Mistral extracts structured contact details, skills, every employment and education record, then identifies information it still needs.</p><div id="document-list" class="document-list"></div><div id="profile-gaps" class="profile-gaps" hidden></div></div>
+          <label class="primary upload-button">Upload resume<input id="resume-file" type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" hidden></label>
+        </div>
+        <article class="panel setup-panel">
+          <div class="panel-head"><div><p class="eyebrow">APPLICATION PREFERENCES</p><h3>Answers NextRole can reuse</h3><p>These are explicit candidate choices, not resume inferences. Review and save them once, then AI can match differently worded questions.</p></div><span class="private-chip">Private profile</span></div>
+          <form id="setup-form" class="setup-grid">
+            <label>Middle name<select name="identity.middle_name"><option value="">Choose</option><option value="__EMPTY__">No middle name — leave blank</option></select></label>
+            <label>Address line 1<input name="address.line1" autocomplete="address-line1" placeholder="Street address"></label>
+            <label>Address line 2<input name="address.line2" autocomplete="address-line2" placeholder="Apartment or suite, if applicable"></label>
+            <label>Postal / ZIP code<input name="location.postal_code" autocomplete="postal-code" placeholder="Postal code"></label>
+            <label>Immigration status<input name="immigration.status" placeholder="For example, H-1B"></label>
+            <label>I-140 approved<select name="immigration.i140_approved"><option value="">Choose</option><option>Yes</option><option>No</option></select></label>
+            <label>Authorized to work in the U.S.<select name="work_authorization.us"><option value="">Choose</option><option>Yes</option><option>No</option></select></label>
+            <label>Require sponsorship now or later<select name="sponsorship.required"><option value="">Choose</option><option>Yes</option><option>No</option></select></label>
+            <label>Open to relocation<select name="relocation.open"><option value="">Choose</option><option>Yes</option><option>No</option></select></label>
+            <label>Work history is complete for employer checks<select name="employment.history_complete"><option value="">Choose</option><option>Yes</option><option>No</option></select></label>
+            <label>Government, military, or state-owned employment<select name="employment.government"><option value="">Choose</option><option>Yes</option><option>No</option></select></label>
+            <label>U.S. person status<select name="export_control.us_person"><option value="">Choose</option><option value="Yes">I am a U.S. person</option><option value="No">I am not a U.S. person</option></select></label>
+            <label>Citizen of Cuba, Iran, North Korea, or Syria<select name="export_control.embargoed_country"><option value="">Choose</option><option>Yes</option><option>No</option></select></label>
+            <label>Gender<select name="demographic.gender"><option value="">Choose</option><option>Male</option><option>Female</option><option>Non-binary</option><option>Decline to self-identify</option></select></label>
+            <label>Pronouns<input name="demographic.pronouns" placeholder="For example, He/him"></label>
+            <label>LGBTQ+ community<select name="demographic.lgbtq"><option value="">Choose</option><option>Yes</option><option>No</option><option>Prefer not to disclose</option></select></label>
+            <label>Race / ethnicity<input name="demographic.race" placeholder="For example, Asian"></label>
+            <label>Veteran status<select name="demographic.veteran_status"><option value="">Choose</option><option>I am not a protected veteran</option><option>I identify as a protected veteran</option><option>I decline to self-identify for protected veteran status</option></select></label>
+            <label>Disability status<select name="demographic.disability_status"><option value="">Choose</option><option>No, I don't have a disability and have not had one in the past</option><option>Yes, I have a disability, or have had one in the past</option><option>I do not want to answer</option></select></label>
+            <div class="setup-actions"><p>Checkbox acknowledgements are selected only when you run Fill approved fields. Signatures, CAPTCHA, and final submission remain manual.</p><button class="primary" type="submit">Save application preferences</button></div>
+          </form>
+        </article>
+        <article class="panel learned-panel"><div class="panel-head"><div><p class="eyebrow">LEARNED ANSWERS</p><h3>Reusable application memory</h3><p>Answers you save from the extension appear here and are matched semantically on later applications.</p></div></div><div id="learned-answers" class="learned-answers"></div></article>
+        <div class="panel profile-panel"><div id="facts" class="profile-sections loading">Loading profile…</div></div>
+      </section>
+
+      <section id="jobs" class="view">
+        <div class="section-head"><div><p class="eyebrow">EXPLAINABLE MATCHING</p><h2>Recommended opportunities</h2><p>Transparent scoring highlights evidence matches, gaps, and hard filters.</p></div><label class="search">⌕ <input id="job-search" placeholder="Search title, employer, or skill"></label></div>
+        <div id="jobs-list" class="cards loading">Loading approved-source jobs…</div>
+      </section>
+
+      <section id="queue" class="view">
+        <div class="section-head"><div><p class="eyebrow">SUPERVISED WORKFLOW</p><h2>Your application queue</h2><p>Authorization permits visible navigation and fill. It never permits final submission.</p></div></div>
+        <div class="notice"><span>!</span><div><strong>Submission lock is active</strong><p>NextRole Pilot stops for certifications, sensitive fields, CAPTCHA, and the final submit button.</p></div></div>
+        <div id="queue-list" class="cards loading">Loading queue…</div>
+      </section>
+
+      <section id="audit" class="view">
+        <div class="section-head"><div><p class="eyebrow">PRIVATE & TRACEABLE</p><h2>Activity and audit trail</h2><p>Structured metadata is recorded without raw resume text or page HTML.</p></div><button class="secondary" id="export-data">Export my data</button></div>
+        <div class="panel"><div id="audit-list" class="timeline loading">Loading activity…</div></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="fact-dialog"><form method="dialog" id="fact-form"><div class="modal-head"><div><p class="eyebrow">NEW PROFILE ITEM</p><h3>Add candidate information</h3></div><button value="cancel" class="icon-btn">×</button></div><label>Profile key<input name="key" required pattern="[a-z0-9_.-]+" placeholder="portfolio.website"></label><label>Friendly label<input name="label" required placeholder="Portfolio website"></label><label>Value<textarea name="value" required rows="3"></textarea></label><label>Privacy<select name="sensitivity"><option value="standard">Standard profile data</option><option value="sensitive">Sensitive candidate choice</option></select></label><div class="modal-actions"><button value="cancel" class="secondary">Cancel</button><button value="default" class="primary" id="save-fact">Add to profile</button></div></form></dialog>
+  <dialog id="edit-dialog"><form method="dialog" id="edit-form"><div class="modal-head"><div><p class="eyebrow">EDIT PROFILE</p><h3 id="edit-title">Update profile value</h3></div><button value="cancel" class="icon-btn">×</button></div><input type="hidden" name="id"><label>Value<textarea name="value" required rows="6"></textarea></label><div class="modal-actions"><button value="cancel" class="secondary">Cancel</button><button value="default" class="primary">Save new version</button></div></form></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/assets/app.js" defer></script>
+</body>
+</html>

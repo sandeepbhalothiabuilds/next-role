@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Lever native-choice regression fixture</title>
+</head>
+<body>
+  <!--
+    Reduced from the captured Lever application. The important structure is
+    preserved: the human question is an `.application-label` sibling of the
+    `.application-field` that owns native radio inputs. Pronouns are a
+    multi-checkbox field rather than a radio group.
+  -->
+  <form id="lever-application">
+    <section class="application-form">
+      <h4>Candidate information</h4>
+      <ul>
+        <li class="application-question">
+          <div class="application-label multiple-select">Pronouns</div>
+          <div class="application-field">
+            <ul id="candidatePronounsCheckboxes" data-qa="candidatePronounsCheckboxes">
+              <li><label><input type="checkbox" name="pronouns" value="He/him"><span>He/him</span></label></li>
+              <li><label><input type="checkbox" name="pronouns" value="She/her"><span>She/her</span></label></li>
+              <li><label><input type="checkbox" name="pronouns" value="They/them"><span>They/them</span></label></li>
+            </ul>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="application-form" data-qa="additional-cards">
+      <h4>US Work Eligibility</h4>
+      <ul>
+        <li class="application-question custom-question">
+          <div>
+            <div class="application-label full-width multiple-choice"><div class="text">Are you legally authorized to work in the US for our company?<span class="required">&#10033;</span></div></div>
+            <div class="application-field full-width required-field">
+              <ul data-qa="multiple-choice">
+                <li><label><input type="radio" name="cards[work-eligibility][field0]" value="No" required><span>No</span></label></li>
+                <li><label><input type="radio" name="cards[work-eligibility][field0]" value="Yes" required><span>Yes</span></label></li>
+              </ul>
+            </div>
+          </div>
+        </li>
+        <li class="application-question custom-question">
+          <div>
+            <div class="application-label full-width multiple-choice"><div class="text">Do you now, or will you in the future, require sponsorship for employment visa status (e.g., H-1B visa status, etc.) to work legally for our Company in the United States?<span class="required">&#10033;</span></div></div>
+            <div class="application-field full-width required-field">
+              <ul data-qa="multiple-choice">
+                <li><label><input type="radio" name="cards[work-eligibility][field1]" value="No" required><span>No</span></label></li>
+                <li><label><input type="radio" name="cards[work-eligibility][field1]" value="Yes" required><span>Yes</span></label></li>
+              </ul>
+            </div>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="application-form survey" data-qa="survey-card">
+      <h4>Voluntary Self-Identification Survey</h4>
+      <ul>
+        <li class="application-question">
+          <div class="application-label full-width multiple-choice"><div class="text">Gender Identity</div></div>
+          <div class="application-field full-width"><ul data-qa="multiple-choice">
+            <li><label><input type="radio" name="surveysResponses[survey][responses][field0]" value="Female"><span>Female</span></label></li>
+            <li><label><input type="radio" name="surveysResponses[survey][responses][field0]" value="Male"><span>Male</span></label></li>
+            <li><label><input type="radio" name="surveysResponses[survey][responses][field0]" value="Prefer not to disclose"><span>Prefer not to disclose</span></label></li>
+          </ul></div>
+        </li>
+        <li class="application-question">
+          <div class="application-label full-width multiple-choice"><div class="text">Do you identify as a member of the LGBTQ+ Community?</div></div>
+          <div class="application-field full-width"><ul data-qa="multiple-choice">
+            <li><label><input type="radio" name="surveysResponses[survey][responses][field1]" value="Yes"><span>Yes</span></label></li>
+            <li><label><input type="radio" name="surveysResponses[survey][responses][field1]" value="No"><span>No</span></label></li>
+            <li><label><input type="radio" name="surveysResponses[survey][responses][field1]" value="Prefer not to disclose"><span>Prefer not to disclose</span></label></li>
+          </ul></div>
+        </li>
+        <li class="application-question">
+          <div class="application-label full-width multiple-choice"><div class="text">Race/Ethnicity</div></div>
+          <div class="application-field full-width"><ul data-qa="multiple-choice">
+            <li><label><input type="radio" name="surveysResponses[survey][responses][field2]" value="Hispanic or Latine"><span>Hispanic or Latine</span></label></li>
+            <li><label><input type="radio" name="surveysResponses[survey][responses][field2]" value="White (not Hispanic or Latino)"><span>White (not Hispanic or Latino)</span></label></li>
+            <li><label><input type="radio" name="surveysResponses[survey][responses][field2]" value="Asian (not Hispanic or Latino)"><span>Asian (not Hispanic or Latino)</span></label></li>
+            <li><label><input type="radio" name="surveysResponses[survey][responses][field2]" value="Prefer not to disclose"><span>Prefer not to disclose</span></label></li>
+          </ul></div>
+        </li>
+        <li class="application-question">
+          <div class="application-label full-width multiple-choice"><div class="text">Veteran Status</div></div>
+          <div class="application-field full-width"><ul data-qa="multiple-choice">
+            <li><label><input type="radio" name="surveysResponses[survey][responses][field3]" value="I am a veteran"><span>I am a veteran</span></label></li>
+            <li><label><input type="radio" name="surveysResponses[survey][responses][field3]" value="I am not a veteran"><span>I am not a veteran</span></label></li>
+            <li><label><input type="radio" name="surveysResponses[survey][responses][field3]" value="Prefer not to disclose"><span>Prefer not to disclose</span></label></li>
+          </ul></div>
+        </li>
+        <li class="application-question">
+          <div class="application-label full-width multiple-choice"><div class="text">Disability</div></div>
+          <div class="application-field full-width"><ul data-qa="multiple-choice">
+            <li><label><input type="radio" name="surveysResponses[survey][responses][field4]" value="Yes, I Have A Disability, Or Have A History/Record Of Having A Disability"><span>Yes, I Have A Disability, Or Have A History/Record Of Having A Disability</span></label></li>
+            <li><label><input type="radio" name="surveysResponses[survey][responses][field4]" value="No, I Don't Have A Disability, Or A History/Record Of Having A Disability"><span>No, I Don't Have A Disability, Or A History/Record Of Having A Disability</span></label></li>
+            <li><label><input type="radio" name="surveysResponses[survey][responses][field4]" value="I Don't Wish To Answer"><span>I Don't Wish To Answer</span></label></li>
+          </ul></div>
+        </li>
+      </ul>
+    </section>
+  </form>
+
+  <script id="lever-fixture-data" type="application/json">
+  {
+    "questions": [
+      {"name":"Are you legally authorized to work in the US for our company?","answer":"Yes"},
+      {"name":"Do you now, or will you in the future, require sponsorship for employment visa status (e.g., H-1B visa status, etc.) to work legally for our Company in the United States?","answer":"Yes"},
+      {"name":"Gender Identity","answer":"Male"},
+      {"name":"Do you identify as a member of the LGBTQ+ Community?","answer":"No"},
+      {"name":"Race/Ethnicity","answer":"Asian (not Hispanic or Latino)"},
+      {"name":"Veteran Status","answer":"I am not a veteran"},
+      {"name":"Disability","answer":"No, I Don't Have A Disability, Or A History/Record Of Having A Disability"}
+    ],
+    "pronoun": {"nameContains":["Pronouns","He/him"],"answer":true}
+  }
+  </script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+[project]
+name = "nextrole-pilot"
+version = "0.1.0"
+description = "Evidence-grounded job application copilot"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi==0.137.1",
+  "pydantic==2.13.4",
+  "python-docx==1.2.0",
+  "python-multipart==0.0.28",
+  "pypdf==6.13.1",
+  "sqlalchemy==2.0.51",
+  "truststore==0.10.4",
+  "uvicorn==0.46.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"

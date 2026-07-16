@@ -1,0 +1,26 @@
+name: verify
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m compileall -q apps packages
+      - run: python -m pytest -q
+      - run: python scripts/verify_project.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --check apps/extension/service-worker.js
+      - run: node --check apps/extension/content-script.js
+      - run: node --check apps/extension/side-panel.js
+      - run: python -m json.tool apps/extension/manifest.json > /dev/null
