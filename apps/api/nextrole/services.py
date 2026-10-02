@@ -9,10 +9,9 @@ from urllib.parse import urlparse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from packages.domain.schemas import FillAction, FillPlan, Interrupt, ResolvePageRequest, new_id
+from packages.domain.schemas import FillAction, FillPlan, Interrupt, ResolvePageRequest
 
 from .db import AnswerRow, DocumentRow, FactRow, JobRow, UserRow
-
 
 SENSITIVE_PATTERNS = {
     "work_authorization": ("authorized to work", "work authorization", "legally authorized", "eligible to work"),
@@ -61,6 +60,26 @@ INTENT_RULES = [
     ("skills", ("skills", "technologies")),
 ]
 
+NARRATIVE_PATTERNS = (
+    "why are you interested",
+    "why are you interested in",
+    "why do you want",
+    "why this role",
+    "why this position",
+    "why our company",
+    "what interests you about",
+    "what excites you about",
+    "tell us why",
+    "your motivation",
+    "career goals",
+    "additional information",
+    "tell us",
+    "describe",
+    "provide an example",
+    "please explain",
+    "please share",
+)
+
 
 def normalize_text(value: str) -> str:
     return re.sub(r"\s+", " ", value.strip().lower())
@@ -95,6 +114,51 @@ def classify(question: str) -> tuple[str | None, str | None]:
     if text == "name":
         return "identity.full_name", None
     return None, None
+
+
+def is_narrative_question(question: str, control: str | None = None) -> bool:
+    """Identify open-ended application prompts eligible for an AI draft."""
+    text = normalize_text(question)
+    return control in {"text", "textarea", "contenteditable"} and any(pattern in text for pattern in NARRATIVE_PATTERNS)
+
+
+def deterministic_narrative_draft(
+    job_title: str | None,
+    employer: str | None,
+    facts: list[FactRow],
+    max_chars: int = 500,
+) -> tuple[str, list[str]] | None:
+    """Create a conservative review draft when the model is unavailable."""
+    by_key = {fact.key: fact for fact in facts}
+    indexes = sorted(
+        {match.group(1) for fact in facts if (match := re.match(r"experience\.(\d+)\.title$", fact.key))},
+        key=int,
+    )
+    role_fact = by_key.get(f"experience.{indexes[0]}.title") if indexes else None
+    company_fact = by_key.get(f"experience.{indexes[0]}.company") if indexes else None
+    company_fact = company_fact or (by_key.get(f"experience.{indexes[0]}.employer") if indexes else None)
+    responsibility_fact = by_key.get(f"experience.{indexes[0]}.responsibilities") if indexes else None
+    summary_fact = by_key.get("profile.summary")
+    skills_fact = by_key.get("skills")
+    if not any((role_fact, summary_fact, skills_fact)):
+        return None
+    role = role_fact.value if role_fact else "my background"
+    company = f" at {company_fact.value}" if company_fact else ""
+    target = f"the {job_title.strip()}" if job_title and job_title.strip() else "this role"
+    destination = employer or "the team"
+    sentences = [f"I am interested in {target} because it aligns with my experience as {role}{company}."]
+    if responsibility_fact:
+        responsibility = responsibility_fact.value.splitlines()[0].strip().rstrip(".")
+        sentences.append(f"My experience includes {responsibility.lower()}.")
+    elif summary_fact:
+        sentences.append(summary_fact.value.strip())
+    if skills_fact:
+        skills = ", ".join(part.strip() for part in skills_fact.value.split(",")[:4] if part.strip())
+        if skills:
+            sentences.append(f"I would welcome the opportunity to apply my experience with {skills} to {destination}.")
+    value = " ".join(sentences).strip()[:max_chars].rstrip()
+    evidence_ids = [fact.id for fact in (role_fact, company_fact, responsibility_fact, summary_fact, skills_fact) if fact]
+    return value, evidence_ids
 
 
 def is_acknowledgement_checkbox(field) -> bool:
@@ -189,6 +253,14 @@ def repeater_intent(question: str) -> tuple[str, str] | None:
         return None
     section, index, field_name = normalize_text(match.group(1)), match.group(2), normalize_text(match.group(3))
     if section == "work experience":
+        if "start month" in field_name:
+            return f"experience.{index}.start_month", field_name
+        if "start year" in field_name:
+            return f"experience.{index}.start_year", field_name
+        if "end month" in field_name:
+            return f"experience.{index}.end_month", field_name
+        if "end year" in field_name:
+            return f"experience.{index}.end_year", field_name
         mappings = (
             ("employer", ("company", "employer", "organization")), ("title", ("job title", "position title", "title")),
             ("location", ("location", "city")), ("start_date", ("start date", "from", "start month", "start year")),
@@ -199,6 +271,14 @@ def repeater_intent(question: str) -> tuple[str, str] | None:
             if any(pattern in field_name for pattern in patterns):
                 return f"experience.{index}.{suffix}", field_name
     if section == "education":
+        if "start month" in field_name:
+            return f"education.{index}.start_month", field_name
+        if "start year" in field_name:
+            return f"education.{index}.start_year", field_name
+        if "end month" in field_name:
+            return f"education.{index}.end_month", field_name
+        if "end year" in field_name:
+            return f"education.{index}.end_year", field_name
         mappings = (
             ("institution", ("school", "institution", "university", "college")), ("degree", ("degree",)),
             ("field", ("field of study", "major", "discipline")), ("start_date", ("start date", "from", "start year")),
@@ -475,7 +555,7 @@ def resolve_page(db: Session, user_id: str, session_id: str, request: ResolvePag
             if existing and (field.control != "checkbox" or existing == "true"):
                 continue
         if policy:
-            interrupts.append(Interrupt(session_id=session_id, field_id=field.field_id, type="sensitive_answer", question=field.accessible_name, reason=f"The deterministic policy classifies this as {policy}; an explicit candidate decision is required.", options=field.options))
+            interrupts.append(Interrupt(session_id=session_id, field_id=field.field_id, type="sensitive_answer", question=field.accessible_name, reason=f"This is a {policy} answer and cannot be inferred safely from a resume. Choose it once in Candidate Truth or save it here; NextRole will reuse your approved choice.", options=field.options))
             continue
         if field.control == "file":
             file_context = normalize_text(" ".join([field.accessible_name, *(field.section_path or [])]))
@@ -490,8 +570,32 @@ def resolve_page(db: Session, user_id: str, session_id: str, request: ResolvePag
             else:
                 interrupts.append(Interrupt(session_id=session_id, field_id=field.field_id, type="document_choice", question=field.accessible_name, reason="Upload and approve a resume before attaching it.", options=field.options))
             continue
-        if field.control == "contenteditable":
-            interrupts.append(Interrupt(session_id=session_id, field_id=field.field_id, type="narrative_review", question=field.accessible_name, reason="Generated narrative text requires review.", options=field.options))
+        if is_narrative_question(field.accessible_name, field.control) or field.control == "contenteditable":
+            normalized_question = normalize_text(field.accessible_name)
+            remembered = next(
+                (
+                    answer for answer in answers
+                    if normalize_text(answer.question_pattern) == normalized_question
+                    or normalize_text(answer.question_pattern) in normalized_question
+                ),
+                None,
+            )
+            if remembered:
+                remembered_value = coerce_for_control(remembered.value, field)
+                if remembered_value is not None:
+                    if not current_matches(field, remembered_value):
+                        actions.append(FillAction(
+                            field_id=field.field_id,
+                            action_type=action_type(field.control),
+                            target=field.target,
+                            value=remembered_value,
+                            evidence_ids=remembered.evidence_ids or [remembered.id],
+                            confidence=1.0,
+                            requires_review=True,
+                            expected_page_fingerprint=request.page.page_fingerprint,
+                        ))
+                    continue
+            interrupts.append(Interrupt(session_id=session_id, field_id=field.field_id, type="narrative_review", question=field.accessible_name, reason="AI can draft grounded narrative text, but you must review it before filling.", options=field.options))
             continue
 
         evidence_ids: list[str] = []

@@ -73,6 +73,18 @@ def main() -> None:
     check("prepareRepeaters" in content and "finalizeRepeaters" in content and "repeaterEditButtons" in content and "state.verified" in content, "Repeatable sections reconcile existing cards before adding records")
     check("if(!structural){repeaterState.delete(type);continue}" in content, "Repeater state cannot leak into later SPA steps")
     worker = (ROOT / "apps/extension/service-worker.js").read_text(encoding="utf-8")
+    check(
+        "chrome.storage.local" in worker
+        and "syncDashboardIdentity" in worker
+        and "GET_DASHBOARD_USER" in worker
+        and "X-User-ID':'demo-user'" not in worker,
+        "Extension uses the dashboard's selected local profile instead of a fixed demo identity",
+    )
+    check(
+        "dashboard-bridge.js" in manifest.get("content_scripts", [{}])[0].get("js", [])
+        and (ROOT / "apps/extension/dashboard-bridge.js").exists(),
+        "Dashboard identity bridge is packaged with the extension",
+    )
     check("runAgenticFill" in worker and "maxAttempts=4" in worker and "wave<12" in worker, "Each field has four bounded interaction retries while structural cards are traversed")
     check("completed=new Set()" in worker and "actionSignature" in worker and "executeStablePlan" in worker, "Verified field values are immutable within a fill run")
     check("existingSessionId" in worker and "sessionId=initialPlan.session_id" in worker, "Adaptive repairs stay inside one bound application session")
@@ -80,15 +92,19 @@ def main() -> None:
     panel_script = (ROOT / "apps/extension/side-panel.js").read_text(encoding="utf-8")
     check("sticky-controls" in panel_html, "Side-panel actions remain visible")
     check(
-        "candidateSensitive=interrupt.type==='sensitive_answer'" in panel_script
-        and "['missing_fact','option_ambiguity'].includes(interrupt.type)||candidateSensitive" in panel_script
+        "function isAnswerableInterrupt" in panel_script
+        and "['missing_fact', 'option_ambiguity'].includes(interrupt.type)" in panel_script
         and "legal acknowledgement|consent|certif|signature" in panel_script
-        and "Save & remember" in panel_script,
-        "Save and remember is offered only for answerable facts, not legal or unsupported controls",
+        and "class=\"confirm-draft\"" in panel_script
+        and 'id="save-answers"' in panel_html
+        and "RESOLVE_INTERRUPTS_BATCH" in panel_script
+        and "resolveInterruptsBatch" in worker,
+        "Answers use one reviewed batch save; legal and unsupported controls stay manual",
     )
     check("click_submit" not in content, "Local executor has no submit action")
     services = (ROOT / "apps/api/nextrole/services.py").read_text(encoding="utf-8")
     api_main = (ROOT / "apps/api/nextrole/main.py").read_text(encoding="utf-8")
+    answer_mapping = (ROOT / "packages/agents/answer_mapping.py").read_text(encoding="utf-8")
     resolve_page_start = services.index("def resolve_page")
     resolve_page_source = services[resolve_page_start:]
     check(
@@ -100,7 +116,7 @@ def main() -> None:
     )
     check(
         "if not is_opaque_control_name(answer.question_pattern)" in services
-        and "if not is_opaque_control_name(answer.question_pattern)" in api_main
+        and "if not is_opaque_control_name(answer.question_pattern)" in answer_mapping
         and 'if body.decision == "answer" and is_opaque_control_name(row.question)' in api_main,
         "Opaque control names cannot enter reusable answers, model evidence, or learned memory",
     )
@@ -113,8 +129,59 @@ def main() -> None:
         and "'demographic.lgbtq'" in web_script,
         "Candidate profile captures reusable pronoun and LGBTQ+ decisions explicitly",
     )
+    check(
+        "function factDisplayMeta" in web_script
+        and "label: 'Start date'" in web_script
+        and "label: 'End date'" in web_script
+        and "label: 'Field of study'" in web_script,
+        "Candidate profile collapses resume aliases and derived date fields into canonical labels",
+    )
+    check(
+        'id="record-dialog"' in web_index
+        and 'id="credential-record-fields"' in web_index
+        and 'name="start_month"' in web_index
+        and 'name="end_year"' in web_index
+        and "function openRecordDialog" in web_script
+        and "data-record-edit" in web_script,
+        "Candidate profile edits experience, education, and credentials as structured records",
+    )
+    check(
+        'id="middle-name-custom"' in web_index
+        and 'id="pronouns-choice"' in web_index
+        and 'id="race-choice"' in web_index
+        and "choiceBindings" in web_script
+        and "Save preferences" in web_index,
+        "Candidate preference controls use explicit choices and conditional custom values",
+    )
+    check(
+        "GET_PROFILE_CONTEXT" in worker
+        and "api('/profile')" in worker
+        and "approvedFactCount" in worker
+        and 'id="profile-source"' in panel_html
+        and 'id="sync-profile"' in panel_html,
+        "Extension displays and verifies the linked approved Candidate Truth profile",
+    )
+    check(
+        'id="approve-all"' not in web_index
+        and "activateResumeProfile" in web_script
+        and "profile/facts:approve-all" in web_script,
+        "Resume-backed facts activate automatically without a redundant top-level approval button",
+    )
+    check(
+        "event.submitter?.value === 'cancel'" in web_script
+        and "function loadLocalUsers" in web_script
+        and "/v1/auth/local-users" in web_script,
+        "Workspace cancel actions close cleanly and existing workspaces are loaded from the API",
+    )
+    check(
+        "reviewed_fields" in api_main
+        and "agent_chain" in api_main
+        and 'id="analysis-summary"' in panel_html
+        and 'id="agent-runs"' in web_index,
+        "Page review and agent-chain observability are exposed",
+    )
     routes = {route.path for route in app.routes}
-    required = {"/v1/profile", "/v1/application-sessions", "/v1/application-sessions/{session_id}/pages:resolve", "/v1/fill-plans/{plan_id}/results", "/v1/jobs", "/v1/application-queue"}
+    required = {"/v1/auth/register", "/v1/onboarding/status", "/v1/profile", "/v1/application-sessions", "/v1/application-sessions/{session_id}/pages:resolve", "/v1/fill-plans/{plan_id}/results", "/v1/traces", "/v1/traces/{trace_id}", "/v1/jobs", "/v1/application-queue"}
     check(required.issubset(routes), "Required vertical-slice API routes are registered")
     check((ROOT / "docs/TRACEABILITY.md").exists(), "Requirement traceability is documented")
     print("\nNextRole Pilot verification completed successfully.")

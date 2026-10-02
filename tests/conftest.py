@@ -1,7 +1,12 @@
 import os
 import shutil
+from pathlib import Path
 
-os.environ["NEXTROLE_DATABASE_URL"] = "sqlite:///./test-nextrole.db"
+TEST_DATABASE_PATH = Path(f"./test-nextrole-{os.getpid()}.db").resolve()
+# A fixed SQLite filename lets an accidental second pytest invocation race the
+# first one while it is dropping/seeding tables.  Keep every process isolated
+# so a parallel run is deterministic and cannot destroy another run's state.
+os.environ["NEXTROLE_DATABASE_URL"] = f"sqlite:///{TEST_DATABASE_PATH.as_posix()}"
 os.environ["NEXTROLE_SEED_DEMO"] = "true"
 os.environ["MISTRAL_API_KEY"] = ""
 os.environ["NEXTROLE_ARTIFACT_ROOT"] = "./test-artifacts"
@@ -19,6 +24,14 @@ def clean_database():
     init_db(seed=True)
     yield
     shutil.rmtree("test-artifacts", ignore_errors=True)
+
+
+def pytest_sessionfinish(session, exitstatus):
+    engine.dispose()
+    try:
+        TEST_DATABASE_PATH.unlink()
+    except FileNotFoundError:
+        pass
 
 
 @pytest.fixture

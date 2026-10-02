@@ -1,7 +1,12 @@
 import pytest
 from pydantic import ValidationError
 
-from packages.domain.schemas import FillAction, InterruptDecision, ProfileFactCreate, TargetFingerprint
+from packages.domain.schemas import (
+    FillAction,
+    InterruptDecision,
+    ProfileFactCreate,
+    TargetFingerprint,
+)
 
 
 def test_contracts_reject_unknown_keys():

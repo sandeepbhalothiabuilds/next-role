@@ -81,6 +81,11 @@ class ApprovedAnswerCreate(StrictModel):
     freshness_expires_at: datetime | None = None
 
 
+class ApprovedAnswerUpdate(StrictModel):
+    question_pattern: str = Field(min_length=2, max_length=500)
+    value: str = Field(min_length=1, max_length=5000)
+
+
 class ApprovedAnswer(ApprovedAnswerCreate):
     id: str
     user_id: str
@@ -128,6 +133,7 @@ class FieldManifest(StrictModel):
     frame_origin: str
     frame_supported: bool = True
     sensitivity_hint: str | None = None
+    source_language: str | None = Field(default=None, max_length=20)
 
 
 class PageManifest(StrictModel):
@@ -192,6 +198,8 @@ class Interrupt(StrictModel):
     question: str
     reason: str
     options: list[FieldOption] = Field(default_factory=list)
+    suggested_value: str | None = None
+    suggestion_source: Literal["ai", "deterministic"] | None = None
     version: int = 1
     status: Literal["open", "resolved", "manual", "skipped"] = "open"
 

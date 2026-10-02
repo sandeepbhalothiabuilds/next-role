@@ -1,5 +1,5 @@
 (()=>{
-const SCRIPT_VERSION='0.13.0';
+const SCRIPT_VERSION='0.15.0';
 if(globalThis.__nextRolePilotVersion===SCRIPT_VERSION)return;
 globalThis.__nextRolePilotVersion=SCRIPT_VERSION;
 
@@ -23,6 +23,7 @@ function visible(element){if(element.closest?.('[hidden],[inert],[aria-hidden=tr
 function choiceActivator(element){return[...(element.labels||[]),element.closest('label'),element.parentElement].find(item=>item&&visible(item))||null}
 function interactableChoice(element){return!element.disabled&&(visible(element)||Boolean(choiceActivator(element)))}
 function textByIds(ids){return clean((ids||'').split(/\s+/).map(id=>byId(id)?.textContent).filter(Boolean).join(' '))}
+function labelTextWithoutControl(node){if(!node)return'';if(typeof node.cloneNode!=='function'||typeof node.querySelectorAll!=='function')return clean(node.textContent);const clone=node.cloneNode(true);clone.querySelectorAll('input,select,textarea,button,option,[role=combobox],[role=radio],[role=checkbox]').forEach(item=>item.remove());return clean(clone.textContent)}
 function contextualLabel(element){
   let node=element.parentElement;
   for(let depth=0;node&&depth<6&&node.tagName!=='FORM';depth++,node=node.parentElement){
@@ -39,8 +40,8 @@ function label(element){
     if(external[0])return external[0].text;
     const stable=references.map(node=>clean(node.textContent)).find(text=>text&&!/^(select one|please select|choose|--)(?: required)?$/i.test(text));if(stable)return stable;
   }
-  if(element.labels?.length)return clean([...element.labels].map(item=>item.textContent).join(' '));
-  const parent=element.closest('label');if(parent)return clean(parent.textContent);
+  if(element.labels?.length)return clean([...element.labels].map(item=>labelTextWithoutControl(item)).filter(Boolean).join(' '));
+  const parent=element.closest('label');if(parent)return labelTextWithoutControl(parent);
   const context=contextualLabel(element);if(context)return context;
   return clean(element.placeholder||element.name||element.id||'Unlabeled field');
 }

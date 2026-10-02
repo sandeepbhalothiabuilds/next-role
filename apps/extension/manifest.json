@@ -1,12 +1,13 @@
 {
   "manifest_version": 3,
   "name": "NextRole Pilot",
-  "version": "0.13.0",
+  "version": "0.15.0",
   "description": "Evidence-grounded, candidate-controlled application form copilot.",
   "permissions": ["activeTab", "tabs", "scripting", "storage", "sidePanel"],
   "host_permissions": ["http://*/*", "https://*/*"],
   "background": {"service_worker": "service-worker.js", "type": "module"},
   "side_panel": {"default_path": "side-panel.html"},
+  "content_scripts": [{"matches": ["http://127.0.0.1:8010/*", "http://localhost:8010/*"], "js": ["dashboard-bridge.js"], "run_at": "document_idle"}],
   "action": {"default_title": "Open NextRole Pilot"},
   "content_security_policy": {"extension_pages": "script-src 'self'; object-src 'self'"}
 }

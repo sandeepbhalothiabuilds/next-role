@@ -4,9 +4,11 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 nextrole.db
+nextrole.db.pre-consolidation-*.bak
 test-nextrole.db
 data/
 test-artifacts/
+.ui-audit/
 *.log
 .env
 dist/

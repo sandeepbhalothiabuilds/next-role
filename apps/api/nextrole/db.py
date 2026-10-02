@@ -4,7 +4,19 @@ import os
 from datetime import datetime, timezone
 from typing import Iterator
 
-from sqlalchemy import JSON, Boolean, DateTime, Float, Integer, String, Text, UniqueConstraint, create_engine
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    DateTime,
+    Float,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    create_engine,
+    inspect,
+    text,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
 from packages.domain.schemas import new_id
@@ -30,8 +42,11 @@ class UserRow(Base):
     __tablename__ = "users"
     id: Mapped[str] = mapped_column(String(120), primary_key=True)
     display_name: Mapped[str] = mapped_column(String(200))
+    username: Mapped[str | None] = mapped_column(String(120), unique=True, index=True, nullable=True)
+    password_hash: Mapped[str | None] = mapped_column(String(300), nullable=True)
     profile_version: Mapped[int] = mapped_column(Integer, default=1)
     policy_version: Mapped[int] = mapped_column(Integer, default=1)
+    active_profile_snapshot_id: Mapped[str | None] = mapped_column(String(80), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
@@ -75,8 +90,19 @@ class DocumentRow(Base):
     filename: Mapped[str] = mapped_column(String(300))
     media_type: Mapped[str] = mapped_column(String(100))
     content: Mapped[str] = mapped_column(Text, default="")
+    content_hash: Mapped[str | None] = mapped_column(String(64), index=True)
     status: Mapped[str] = mapped_column(String(30), default="ready_for_review")
     approved: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class CandidateProfileSnapshotRow(Base):
+    __tablename__ = "candidate_profile_snapshots"
+    id: Mapped[str] = mapped_column(String(80), primary_key=True)
+    user_id: Mapped[str] = mapped_column(String(120), index=True)
+    document_id: Mapped[str] = mapped_column(String(80), index=True)
+    version: Mapped[int] = mapped_column(Integer)
+    data: Mapped[dict] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
@@ -91,6 +117,7 @@ class ApplicationSessionRow(Base):
     status: Mapped[str] = mapped_column(String(40), default="initializing")
     page_fingerprint: Mapped[str | None] = mapped_column(String(128))
     manifest: Mapped[dict | None] = mapped_column(JSON)
+    recovery_attempts: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
@@ -153,6 +180,23 @@ class QueueRow(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
+class TraceSpanRow(Base):
+    """Redacted workflow telemetry, separate from the user-facing audit log."""
+
+    __tablename__ = "trace_spans"
+    id: Mapped[str] = mapped_column(String(80), primary_key=True)
+    trace_id: Mapped[str] = mapped_column(String(120), index=True)
+    user_id: Mapped[str] = mapped_column(String(120), index=True)
+    session_id: Mapped[str | None] = mapped_column(String(80), index=True)
+    agent: Mapped[str] = mapped_column(String(120), index=True)
+    status: Mapped[str] = mapped_column(String(30))
+    duration_ms: Mapped[float] = mapped_column(Float, default=0)
+    retry_count: Mapped[int] = mapped_column(Integer, default=0)
+    model: Mapped[str | None] = mapped_column(String(160))
+    metadata_json: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
 class AuditRow(Base):
     __tablename__ = "audit_events"
     id: Mapped[str] = mapped_column(String(80), primary_key=True)
@@ -187,6 +231,27 @@ def audit(db: Session, user_id: str, event: str, resource_type: str, resource_id
 
 def init_db(seed: bool = True) -> None:
     Base.metadata.create_all(engine)
+    # The local profile historically used create_all rather than migrations.
+    # Keep existing developer databases usable when a new workflow column is
+    # introduced; production deployments should use Alembic migrations.
+    if DATABASE_URL.startswith("sqlite"):
+        user_columns = {item["name"] for item in inspect(engine).get_columns("users")}
+        with engine.begin() as connection:
+            if "username" not in user_columns:
+                connection.execute(text("ALTER TABLE users ADD COLUMN username VARCHAR(120)"))
+            if "password_hash" not in user_columns:
+                connection.execute(text("ALTER TABLE users ADD COLUMN password_hash VARCHAR(300)"))
+            if "active_profile_snapshot_id" not in user_columns:
+                connection.execute(text("ALTER TABLE users ADD COLUMN active_profile_snapshot_id VARCHAR(80)"))
+            connection.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_users_username_unique ON users(username) WHERE username IS NOT NULL"))
+        columns = {item["name"] for item in inspect(engine).get_columns("application_sessions")}
+        if "recovery_attempts" not in columns:
+            with engine.begin() as connection:
+                connection.execute(text("ALTER TABLE application_sessions ADD COLUMN recovery_attempts INTEGER DEFAULT 0"))
+        document_columns = {item["name"] for item in inspect(engine).get_columns("documents")}
+        if "content_hash" not in document_columns:
+            with engine.begin() as connection:
+                connection.execute(text("ALTER TABLE documents ADD COLUMN content_hash VARCHAR(64)"))
     with SessionLocal() as db:
         if db.get(UserRow, "demo-user"):
             return

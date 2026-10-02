@@ -1,5 +1,6 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
+import pytest
 
 ORIGIN = "http://example.test"
 
@@ -47,6 +48,129 @@ def test_health_and_profile_seed(client):
     assert any(f["key"] == "contact.email" and f["status"] == "approved" for f in response.json()["facts"])
 
 
+def test_extension_preflight_allows_bearer_sessions(client):
+    response = client.options(
+        "/v1/me",
+        headers={
+            "Origin": "chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": "authorization,x-user-id",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    assert "authorization" in response.headers["access-control-allow-headers"].lower()
+
+
+def test_local_registration_and_onboarding_status(client):
+    registered = client.post("/v1/auth/register", json={"display_name": "Taylor Candidate"})
+    assert registered.status_code == 201
+    user = registered.json()["id"]
+    status = client.get("/v1/onboarding/status", headers={"X-User-ID": user})
+    assert status.status_code == 200
+    assert status.json()["registered"] is True
+    assert status.json()["next"] == "upload_profile"
+
+
+def test_local_workspaces_can_be_listed_for_switching(client):
+    registered = client.post("/v1/auth/register", json={"display_name": "Switchable Candidate"})
+    assert registered.status_code == 201
+    workspaces = client.get("/v1/auth/local-users")
+    assert workspaces.status_code == 200
+    assert any(item["id"] == registered.json()["id"] and item["display_name"] == "Switchable Candidate" for item in workspaces.json())
+
+
+def test_local_workspace_can_be_deleted(client):
+    registered = client.post("/v1/auth/register", json={"display_name": "Disposable Candidate"})
+    assert registered.status_code == 201
+    user = registered.json()["id"]
+    created = client.post(
+        "/v1/profile/facts",
+        headers=headers(user=user),
+        json={"key": "contact.email", "label": "Email", "value": "dispose@example.test", "sensitivity": "standard", "evidence": []},
+    )
+    assert created.status_code == 201
+    deleted = client.post("/v1/deletion-requests", headers=headers(user=user))
+    assert deleted.status_code == 200
+    assert deleted.json()["status"] == "deleted"
+    assert all(item["id"] != user for item in client.get("/v1/auth/local-users").json())
+
+
+def test_repeatable_profile_record_can_be_retired_without_erasing_history(client):
+    for key, label, value in (
+        ("education.1.institution", "Institution", "Example University"),
+        ("education.1.degree", "Degree", "Bachelor of Science"),
+        ("certification.1.name", "Certification name", "AWS Certified AI Practitioner"),
+    ):
+        created = client.post(
+            "/v1/profile/facts",
+            headers=headers(),
+            json={"key": key, "label": label, "value": value, "sensitivity": "standard", "evidence": []},
+        )
+        assert created.status_code == 201
+        approved = client.post(
+            f"/v1/profile/facts/{created.json()['id']}/approve",
+            headers=headers(),
+            json={"decision": "approve", "expected_version": created.json()["version"]},
+        )
+        assert approved.status_code == 200
+
+    deleted = client.delete("/v1/profile/records/education/1", headers=headers())
+    assert deleted.status_code == 200
+    assert deleted.json()["fields"] == 2
+    profile = client.get("/v1/profile", headers=headers()).json()
+    assert all(not (item["key"].startswith("education.1.") and item["status"] == "approved") for item in profile["facts"])
+    assert sum(item["key"] == "education.1.institution" for item in profile["facts"]) == 1
+
+    custom = client.post(
+        "/v1/profile/facts",
+        headers=headers(),
+        json={"key": "custom.preference", "label": "Preferred environment", "value": "Remote", "sensitivity": "standard", "evidence": []},
+    )
+    assert custom.status_code == 201
+    approved_custom = client.post(
+        f"/v1/profile/facts/{custom.json()['id']}/approve",
+        headers=headers(),
+        json={"decision": "approve", "expected_version": custom.json()["version"]},
+    )
+    assert approved_custom.status_code == 200
+    assert client.delete(f"/v1/profile/facts/{custom.json()['id']}", headers=headers()).status_code == 200
+
+
+def test_password_account_returns_bearer_session_and_ignores_spoofed_workspace(monkeypatch, client):
+    monkeypatch.setenv("NEXTROLE_FAKE_AUTH", "false")
+    monkeypatch.setenv("NEXTROLE_AUTH_SECRET", "test-secret-that-is-longer-than-thirty-two-characters")
+    registered = client.post(
+        "/v1/auth/register",
+        json={"display_name": "Secure Candidate", "username": "secure.candidate", "password": "correct horse battery staple"},
+    )
+    assert registered.status_code == 201
+    payload = registered.json()
+    assert payload["access_token"] and payload["token_type"] == "bearer"
+    token_headers = {"Authorization": f"Bearer {payload['access_token']}"}
+    assert client.get("/v1/me", headers=token_headers).json()["id"] == payload["id"]
+    assert client.get("/v1/profile", headers={**token_headers, "X-User-ID": "demo-user"}).status_code == 200
+    assert client.get("/v1/profile").status_code == 401
+    assert client.post("/v1/auth/login", json={"username": "secure.candidate", "password": "wrong password"}).status_code == 401
+    logged_in = client.post("/v1/auth/login", json={"username": "SECURE.CANDIDATE", "password": "correct horse battery staple"})
+    assert logged_in.status_code == 200
+    assert logged_in.json()["id"] == payload["id"]
+
+
+def test_password_registration_rejects_duplicate_username(monkeypatch, client):
+    monkeypatch.setenv("NEXTROLE_AUTH_SECRET", "test-secret-that-is-longer-than-thirty-two-characters")
+    first = client.post(
+        "/v1/auth/register",
+        json={"display_name": "First Candidate", "username": "duplicate.user", "password": "correct horse battery staple"},
+    )
+    assert first.status_code == 201
+    duplicate = client.post(
+        "/v1/auth/register",
+        json={"display_name": "Second Candidate", "username": "duplicate.user", "password": "correct horse battery staple"},
+    )
+    assert duplicate.status_code == 409
+
+
 def test_dashboard_and_assets_are_served(client):
     home = client.get("/")
     assert home.status_code == 200
@@ -85,6 +209,20 @@ def test_candidate_can_edit_and_restore_versioned_profile_values(client):
     assert restored.json()["value"] == original["value"]
     active = [f for f in client.get("/v1/profile", headers=headers()).json()["facts"] if f["key"] == "location.city" and f["status"] == "approved"]
     assert len(active) == 1
+
+
+def test_reapplying_current_profile_value_is_a_noop(client):
+    original = next(f for f in client.get("/v1/profile", headers=headers()).json()["facts"] if f["key"] == "location.city")
+    before_profile_version = client.get("/v1/me", headers=headers()).json()["profile_version"]
+    response = client.put(
+        f"/v1/profile/facts/{original['id']}",
+        headers=headers(),
+        json={"value": original["value"]},
+    )
+    assert response.status_code == 200
+    assert response.json()["id"] == original["id"]
+    assert response.json()["version"] == original["version"]
+    assert client.get("/v1/me", headers=headers()).json()["profile_version"] == before_profile_version
 
 
 def test_profile_setup_saves_explicit_sensitive_choices(client):
@@ -154,12 +292,128 @@ def test_unknown_answer_can_be_saved_and_reused(client):
     assert second["fill_plan"]["actions"][0]["value"] == "employee"
 
 
+def test_saved_answer_can_be_edited_without_creating_a_duplicate(client):
+    evidence_id = client.get("/v1/profile", headers=headers()).json()["facts"][0]["id"]
+    created = client.post("/v1/answers", headers=headers(), json={
+        "intent": "custom.interest",
+        "question_pattern": "Why are you interested in this role?",
+        "value": "I am interested in the role because it matches my experience.",
+        "scope": "global",
+        "sensitivity": "standard",
+        "evidence_ids": [evidence_id],
+    })
+    assert created.status_code == 201
+    answer_id = created.json()["id"]
+
+    updated = client.put(f"/v1/answers/{answer_id}", headers=headers(), json={
+        "question_pattern": "What interests you about this position?",
+        "value": "The position aligns with the systems I have built and the outcomes I enjoy delivering.",
+    })
+    assert updated.status_code == 200
+    assert updated.json()["version"] == 2
+    assert updated.json()["value"].startswith("The position aligns")
+
+    answers = [answer for answer in client.get("/v1/answers", headers=headers()).json() if answer["status"] == "approved"]
+    matching = [answer for answer in answers if answer["id"] == answer_id]
+    assert len(matching) == 1
+    assert matching[0]["question_pattern"] == "What interests you about this position?"
+
+
 def test_at_002_unknown_required_question_interrupts(client):
     sid = session(client)
     response = client.post(f"/v1/application-sessions/{sid}/pages:resolve", headers=headers("resolve-key-0002"), json=resolve_body([field("secret", "What is your favorite operating system?")]))
     result = response.json()
     assert result["fill_plan"]["actions"] == []
     assert result["interrupts"][0]["type"] == "missing_fact"
+
+
+@pytest.mark.anyio
+async def test_ai_drafts_interest_narrative_for_candidate_review(client, monkeypatch):
+    from apps.api.nextrole.main import gateway
+
+    monkeypatch.setattr(gateway, "api_key", "test-key")
+
+    async def draft(_question, _job_title, _employer, _evidence, max_chars=500):
+        from apps.api.nextrole.model_gateway import QuestionDecision
+
+        return QuestionDecision(
+            field_id="narrative",
+            status="answered",
+            value="I am interested because my approved backend engineering experience aligns with this role.",
+            evidence_keys=["experience.1.title"],
+            confidence=0.9,
+            reason="Grounded in approved experience",
+        )
+
+    monkeypatch.setattr(gateway, "generate_narrative", draft)
+    client.post("/v1/profile/facts", headers=headers(), json={"key": "experience.1.title", "label": "Role", "value": "Senior Engineer", "sensitivity": "standard", "evidence": []})
+    client.post("/v1/profile/facts:approve-all", headers=headers())
+    sid = session(client, key="session-narrative-0001")
+    result = client.post(
+        f"/v1/application-sessions/{sid}/pages:resolve",
+        headers=headers("resolve-narrative-0001"),
+        json=resolve_body([field("why", "Why are you interested in this role?", "textarea")]),
+    ).json()
+    assert result["fill_plan"]["actions"] == []
+    assert result["interrupts"][0]["type"] == "narrative_review"
+    assert result["interrupts"][0]["suggested_value"].startswith("I am interested")
+
+
+def test_narrative_fallback_uses_session_role_context(client):
+    saved = client.post(
+        "/v1/profile/setup",
+        headers=headers(),
+        json=[
+            {"key": "experience.1.title", "label": "Role", "value": "Senior Engineer", "sensitivity": "standard", "evidence": []},
+            {"key": "experience.1.employer", "label": "Company", "value": "Example Systems", "sensitivity": "standard", "evidence": []},
+            {"key": "experience.1.responsibilities", "label": "Responsibilities", "value": "Built reliable APIs", "sensitivity": "standard", "evidence": []},
+        ],
+    )
+    assert saved.status_code == 200
+    sid = session(client, key="session-narrative-fallback-0001")
+    result = client.post(
+        f"/v1/application-sessions/{sid}/pages:resolve",
+        headers=headers("resolve-narrative-fallback-0001"),
+        json=resolve_body([field("why", "Why are you interested in this role?", "textarea")]),
+    ).json()
+    interrupt = result["interrupts"][0]
+    assert interrupt["type"] == "narrative_review"
+    assert interrupt["suggestion_source"] == "deterministic"
+    assert "the Engineer" in interrupt["suggested_value"]
+    assert "Senior Engineer at Example Systems" in interrupt["suggested_value"]
+
+
+def test_saved_narrative_answer_becomes_fill_action_on_next_scan(client):
+    saved = client.post(
+        "/v1/profile/setup",
+        headers=headers(),
+        json=[{"key": "experience.1.title", "label": "Role", "value": "Senior Engineer", "sensitivity": "standard", "evidence": []}],
+    )
+    assert saved.status_code == 200
+    question = field("why", "Why are you interested in this role?", "textarea")
+    sid = session(client, key="session-narrative-memory-0001")
+    first = client.post(
+        f"/v1/application-sessions/{sid}/pages:resolve",
+        headers=headers("resolve-narrative-memory-0001"),
+        json=resolve_body([question]),
+    ).json()
+    interrupt = first["interrupts"][0]
+    answer = interrupt["suggested_value"]
+    remembered = client.post(
+        f"/v1/interrupts/{interrupt['id']}:resume",
+        headers=headers(),
+        json={"decision": "answer", "value": answer, "storage_scope": "global", "expected_version": interrupt["version"]},
+    )
+    assert remembered.status_code == 200
+    sid2 = session(client, key="session-narrative-memory-0002")
+    second = client.post(
+        f"/v1/application-sessions/{sid2}/pages:resolve",
+        headers=headers("resolve-narrative-memory-0002"),
+        json=resolve_body([question]),
+    ).json()
+    assert second["interrupts"] == []
+    assert second["fill_plan"]["actions"][0]["value"] == answer
+    assert second["fill_plan"]["actions"][0]["requires_review"] is True
 
 
 def test_unknown_optional_field_is_left_blank_without_repeated_prompt(client):

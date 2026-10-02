@@ -1,7 +1,43 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NextRole Pilot</title><link rel="stylesheet" href="side-panel.css"><link rel="stylesheet" href="messages.css"><link rel="stylesheet" href="answers.css"></head><body>
-<header><span class="logo">N</span><div><strong>NextRole</strong><small>PILOT</small></div><span class="mode">COPILOT</span></header>
-<main><div class="origin"><small>CURRENT SITE</small><strong id="origin">Open an application page</strong></div><div id="message-box" class="message-box" hidden></div>
-<section class="intro" id="intro"><div class="art">◎</div><h1>Fill with confidence.</h1><p>Scan this page, review every supported answer, then fill deterministically. Sensitive and unknown fields stay with you.</p><div class="sticky-controls"><button id="scan" class="primary">Scan application page</button></div></section>
-<section id="results" hidden><div class="summary"><div><strong id="ready-count">0</strong><small>ready</small></div><div><strong id="review-count">0</strong><small>need you</small></div><div><strong>0</strong><small>submits</small></div></div><div id="field-list"></div><div class="guard"><b>Submission lock active</b><span>NextRole will not click final submit.</span></div><div class="sticky-controls"><button id="fill" class="primary" disabled>Fill approved fields</button><button id="rescan" class="secondary">Rescan page</button></div></section>
-<section id="status" hidden><div class="spinner"></div><h2 id="status-title">Scanning page…</h2><p id="status-copy">Reading accessible labels and controls. No full page HTML leaves your browser.</p></section></main>
-<footer><span class="safe">● Local API</span><button id="open-app">Open dashboard ↗</button></footer><script src="side-panel.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>NextRole Pilot</title>
+  <link rel="stylesheet" href="side-panel.css">
+  <link rel="stylesheet" href="messages.css">
+  <link rel="stylesheet" href="answers.css">
+</head>
+<body>
+  <header>
+    <span class="logo">N</span>
+    <div><strong>NextRole</strong><small>PILOT</small></div>
+    <span class="mode">COPILOT</span>
+  </header>
+  <main>
+    <div class="origin"><small>CURRENT SITE</small><strong id="origin">Open an application page</strong></div>
+    <div id="message-box" class="message-box" hidden></div>
+    <section class="intro" id="intro">
+      <div class="art">N</div>
+      <h1>Fill with confidence.</h1>
+      <p>NextRole reviews the visible page, identifies each control and its choices, maps approved evidence, and verifies every fill. Sensitive and unknown fields stay with you.</p>
+      <div id="profile-source" class="profile-source">Checking the selected Candidate truth workspace…</div>
+      <div class="sticky-controls"><button id="scan" class="primary">Scan application page</button></div>
+    </section>
+    <section id="results" hidden>
+      <div class="summary"><div><strong id="ready-count">0</strong><small>ready</small></div><div><strong id="review-count">0</strong><small>need you</small></div><div><strong>0</strong><small>submits</small></div></div>
+      <div id="analysis-summary" class="analysis-summary"></div>
+      <div id="field-list"></div>
+      <div class="guard"><b>Submission lock active</b><span>NextRole will not click final submit.</span></div>
+      <div class="sticky-controls"><p id="answer-save-status" class="answer-save-status" role="status" aria-live="polite" hidden></p><button id="save-answers" class="secondary save-answers" type="button" disabled hidden>Save selected answers</button><button id="fill" class="primary" type="button" disabled>Fill approved fields</button><button id="rescan" class="secondary" type="button">Rescan page</button></div>
+    </section>
+    <section id="status" hidden>
+      <div class="spinner"></div>
+      <h2 id="status-title">Scanning page…</h2>
+      <p id="status-copy">Reading accessible labels and controls. No full page HTML leaves your browser.</p>
+    </section>
+  </main>
+  <footer><span class="safe">Local API</span><span id="profile-id">Profile: syncing...</span><button id="sync-profile" type="button">Sync profile</button><button id="open-app" type="button">Dashboard</button></footer>
+  <script src="side-panel.js"></script>
+</body>
+</html>

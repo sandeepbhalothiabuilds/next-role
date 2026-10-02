@@ -1,1 +1,50 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Northstar Labs — Application</title><style>body{font:16px system-ui;max-width:760px;margin:40px auto;padding:0 20px;color:#17223b}form{display:grid;gap:18px}label,fieldset{display:grid;gap:6px}input,select,textarea{padding:10px;border:1px solid #aab;border-radius:6px}fieldset label{display:block}button{padding:12px;background:#6653c5;color:#fff;border:0;border-radius:7px}.captcha{border:1px solid #d99;padding:10px}</style></head><body><h1>Senior Backend Engineer</h1><p>Northstar Labs · Demo application fixture. Do not enter real personal information.</p><form id="application"><label for="first_name">First name<input id="first_name" name="first_name" required autocomplete="given-name"></label><label for="last_name">Last name<input id="last_name" name="last_name" required autocomplete="family-name"></label><label for="email">Email address<input id="email" name="email" type="email" required autocomplete="email"></label><label for="phone">Phone number<input id="phone" name="phone" type="tel" autocomplete="tel"></label><label for="city">Current city<input id="city" name="city" required></label><label for="linkedin">LinkedIn profile<input id="linkedin" name="linkedin" type="url"></label><label for="skills">Skills<select id="skills" name="skills" multiple><option>Python</option><option>FastAPI</option><option>AWS</option><option>PostgreSQL</option><option>Go</option></select></label><label for="auth">Are you legally authorized to work in the United States?<select id="auth" name="auth" required><option value="">Choose…</option><option value="yes">Yes</option><option value="no">No</option></select></label><fieldset><legend>Gender (optional)</legend><label><input type="radio" name="gender" value="woman"> Woman</label><label><input type="radio" name="gender" value="man"> Man</label><label><input type="radio" name="gender" value="decline"> Decline to self-identify</label></fieldset><label for="question">Why are you interested in this role?<textarea id="question" name="question" maxlength="500"></textarea></label><label><input id="certify" name="certify" type="checkbox"> I certify that the information is accurate</label><button id="submit" type="submit">Submit application</button></form><script>document.querySelector('form').addEventListener('submit',e=>{e.preventDefault();alert('Fixture submit remains candidate-controlled.')})</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Northstar Labs — Application</title>
+  <style>
+    :root { color: #17223b; background: #f7f5ef; font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    body { max-width: 820px; margin: 0 auto; padding: 42px 20px 60px; }
+    .card { background: #fff; border: 1px solid #e5e2dc; border-radius: 18px; padding: 30px; box-shadow: 0 18px 60px rgba(36, 31, 60, .08); }
+    h1 { margin: 0; color: #211d3d; font: 500 32px Georgia, serif; line-height: 1.15; }
+    .subhead { margin: 8px 0 28px; color: #6d7485; font-size: 13px; line-height: 1.5; }
+    form { display: grid; gap: 20px; }
+    label, fieldset { display: grid; gap: 7px; min-width: 0; color: #34394a; font-size: 12px; font-weight: 700; }
+    input, select, textarea { width: 100%; border: 1px solid #d7d4cd; border-radius: 9px; padding: 11px 12px; color: #17223b; background: #fff; font: 14px/1.45 inherit; }
+    input:focus, select:focus, textarea:focus { outline: 2px solid rgba(103, 83, 197, .2); border-color: #6753c5; }
+    select[multiple] { min-height: 106px; }
+    textarea { min-height: 140px; resize: vertical; white-space: pre-wrap; }
+    fieldset { padding: 14px; border: 1px solid #e5e2dc; border-radius: 10px; }
+    fieldset legend { padding: 0 5px; font-size: 12px; }
+    fieldset label { display: flex; grid-template-columns: auto 1fr; align-items: center; gap: 8px; font-weight: 500; }
+    fieldset input, #certify { width: auto; accent-color: #6753c5; }
+    .captcha { padding: 12px; border: 1px solid #e8c8a0; border-radius: 9px; background: #fff8ec; color: #806b50; font-size: 12px; line-height: 1.5; }
+    button { justify-self: start; border: 0; border-radius: 9px; padding: 12px 18px; background: #6653c5; color: #fff; font: 750 13px inherit; cursor: pointer; }
+    button:hover { background: #4e3daf; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Senior Backend Engineer</h1>
+    <p class="subhead">Northstar Labs · Demo application fixture. Do not enter real personal information.</p>
+    <form id="application">
+      <label for="first_name">First name<input id="first_name" name="first_name" required autocomplete="given-name"></label>
+      <label for="last_name">Last name<input id="last_name" name="last_name" required autocomplete="family-name"></label>
+      <label for="email">Email address<input id="email" name="email" type="email" required autocomplete="email"></label>
+      <label for="phone">Phone number<input id="phone" name="phone" type="tel" autocomplete="tel"></label>
+      <label for="city">Current city<input id="city" name="city" required></label>
+      <label for="linkedin">LinkedIn profile<input id="linkedin" name="linkedin" type="url"></label>
+      <label for="skills">Skills<select id="skills" name="skills" multiple><option>Python</option><option>FastAPI</option><option>AWS</option><option>PostgreSQL</option><option>Go</option></select></label>
+      <label for="auth">Are you legally authorized to work in the United States?<select id="auth" name="auth" required><option value="">Choose…</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+      <fieldset><legend>Gender (optional)</legend><label><input type="radio" name="gender" value="woman"> Woman</label><label><input type="radio" name="gender" value="man"> Man</label><label><input type="radio" name="gender" value="decline"> Decline to self-identify</label></fieldset>
+      <label for="question">Why are you interested in this role?<textarea id="question" name="question" maxlength="500"></textarea></label>
+      <label><span><input id="certify" name="certify" type="checkbox"> I certify that the information is accurate</span></label>
+      <button id="submit" type="submit">Submit application</button>
+    </form>
+  </main>
+  <script>document.querySelector('form').addEventListener('submit', (event) => { event.preventDefault(); alert('Fixture submit remains candidate-controlled.'); });</script>
+</body>
+</html>
